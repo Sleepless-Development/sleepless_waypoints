@@ -2,9 +2,7 @@ local Waypoint = require 'client.modules.Waypoint'
 local Timer = require 'client.modules.Timer'
 local config = require 'config'
 
--------------------------------------------------
 -- Main Render Loops
--------------------------------------------------
 local shouldRender = {}
 local currentlyRendering = {}
 local shouldRenderTimers = {}
@@ -56,7 +54,6 @@ CreateThread(function()
                 currentWayPointMarker = nil
             end
         end
-
 
         local newShouldRender = {}
         local newCurrentlyRendering = {}
@@ -142,10 +139,10 @@ CreateThread(function()
     end
 end)
 
--------------------------------------------------
 -- Exports
--------------------------------------------------
-exports('create', Waypoint.create)
+exports('create', function(data)
+    return Waypoint.create(data, GetInvokingResource())
+end)
 exports('update', Waypoint.update)
 exports('remove', Waypoint.remove)
 exports('removeAll', Waypoint.removeAll)
@@ -162,7 +159,9 @@ local function forgetTimerClientId(clientId)
     end
 end
 
-exports('createTimer', Timer.create)
+exports('createTimer', function(data)
+    return Timer.create(data, GetInvokingResource())
+end)
 
 exports('updateTimer', Timer.update)
 
@@ -178,9 +177,7 @@ end)
 
 exports('getTimer', Timer.get)
 
--------------------------------------------------
 -- Server Event Handlers
--------------------------------------------------
 
 -- Maps server waypoint IDs to client waypoint IDs
 local serverToClientId = {}
@@ -237,12 +234,14 @@ RegisterNetEvent('sleepless_waypoints:removeAllTimers', function()
     serverToClientTimerId = {}
 end)
 
--------------------------------------------------
 -- Cleanup
--------------------------------------------------
 AddEventHandler('onResourceStop', function(resource)
     if resource == cache.resource then
         Waypoint.removeAll()
         Timer.removeAll()
+        return
     end
+
+    Waypoint.removeByResource(resource)
+    Timer.removeByResource(resource)
 end)

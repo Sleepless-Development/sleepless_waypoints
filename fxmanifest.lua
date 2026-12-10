@@ -6,23 +6,23 @@ lua54 'yes'
 author 'DemiAutomatic'
 
 files {
-    'web/**',
-    'client/modules/*.lua',
-    'shared/*.lua',
+	'web/**',
+	'client/modules/*.lua',
+	'shared/*.lua',
 }
 
 shared_scripts {
-    '@ox_lib/init.lua',
-    'config.lua',
-    -- 'test.lua' -- Uncomment this line to enable test commands
+	'@ox_lib/init.lua',
+	'config.lua',
+	-- 'test.lua' -- Uncomment this line to enable test commands
 }
 
 client_scripts {
-    'client/ui_theme.lua',
-    'client/main.lua',
+	'client/ui_theme.lua',
+	'client/main.lua',
 }
 
 server_scripts {
-    'server/version.lua',
-    'server/main.lua',
+	'server/version.lua',
+	'server/main.lua',
 }

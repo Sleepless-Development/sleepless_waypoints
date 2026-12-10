@@ -31,15 +31,17 @@
 ---@field duiId number? The DUI pool ID for releasing back to pool (nil when not rendering)
 ---@field active boolean Whether the waypoint is active
 ---@field isRendering boolean Whether the waypoint currently has a DUI acquired for rendering
+---@field resource? string Resource that created this waypoint through the client export
 ---@field nextDistanceUpdate number? Next timestamp to update distance text
 ---@field lastDistance number? Last distance value shown
 ---@field cachedCamDistSq number? Cached squared camera distance from shouldRender check
 
 ---@class WaypointManager
----@field create fun(data: WaypointData): number? Create a new waypoint, returns waypoint ID
+---@field create fun(data: WaypointData, resource?: string): number? Create a new waypoint, returns waypoint ID
 ---@field update fun(id: number, data: WaypointData) Update waypoint properties
 ---@field remove fun(id: number) Remove a waypoint by ID
 ---@field removeAll fun() Remove all active waypoints
+---@field removeByResource fun(resource: string) Remove waypoints created by a resource
 ---@field get fun(id: number): WaypointInstance? Get waypoint by ID
 ---@field getAll fun(): table<number, WaypointInstance> Get all active waypoints
 ---@field getArray fun(): WaypointInstance[] Get all waypoints as array
@@ -53,10 +55,11 @@
 ---@field drawTexturedQuad fun(pos: vector3, width: number, height: number, r: number, g: number, b: number, a: number, txd: string, txn: string, u0: number, v0: number, u1: number, v1: number) Draw a textured billboard quad
 ---@field isQuadOnScreen fun(pos: vector3, width: number, height: number, camPos: vector3): boolean
 ---@class ServerWaypointManager
----@field create fun(target: TargetType, data: WaypointData): number Create a waypoint for specified player(s), returns server ID
+---@field create fun(target: TargetType, data: WaypointData, resource?: string): number Create a waypoint for specified player(s), returns server ID
 ---@field update fun(id: number, data: WaypointData) Update waypoint data
 ---@field remove fun(id: number) Remove a waypoint
 ---@field removeAll fun(playerId?: number) Remove all waypoints, or for specific player
+---@field removeByResource fun(resource: string) Remove waypoints created by a resource
 ---@field removeForPlayer fun(playerId: number) Remove waypoints for player on disconnect
 ---@field get fun(id: number): ServerWaypointEntry? Get waypoint by server ID
 ---@field getAll fun(): table<number, ServerWaypointEntry> Get all waypoints
@@ -65,16 +68,14 @@
 ---@field target TargetType
 ---@field data WaypointData
 ---@field clientIds table<number, number>
+---@field resource? string Resource that created this waypoint through the server export
 
--------------------------------------------------
 -- Exports
--------------------------------------------------
 
 exports.sleepless_waypoints = {}
 
-
 --- `client`
---- Create a new 3D waypoint
+--- Create a new 3D waypoint. Removed when the calling resource stops.
 ---@param data WaypointData
 ---@return number waypointId
 function exports.sleepless_waypoints:create(data) end
@@ -101,7 +102,7 @@ function exports.sleepless_waypoints:removeAll() end
 function exports.sleepless_waypoints:get(id) end
 
 --- `server`
---- Create a waypoint for specified player(s)
+--- Create a waypoint for specified player(s). Removed when the calling resource stops.
 ---@param target TargetType
 ---@param data WaypointData
 ---@return number serverId
@@ -172,7 +173,7 @@ function exports.sleepless_waypoints:getForPlayer(playerId) end
 ---@field onEnd? fun(id: number) Client only. Called when a duration timer reaches zero, before the plate is removed.
 
 --- `client`
---- Create a world-space DUI timer. Returns the client timer id.
+--- Create a world-space DUI timer. Removed when the calling resource stops. Returns the client timer id.
 ---@param data TimerData
 ---@return number timerId
 function exports.sleepless_waypoints:createTimer(data) end
@@ -199,7 +200,7 @@ function exports.sleepless_waypoints:removeAllTimers() end
 function exports.sleepless_waypoints:getTimer(id) end
 
 --- `server`
---- Create a timer for one player, a list of players, or `-1` for everyone online.
+--- Create a timer for one player, a list of players, or `-1` for everyone online. Removed when the calling resource stops.
 ---@param target TargetType
 ---@param data TimerData
 ---@return number serverId

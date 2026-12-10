@@ -8,6 +8,48 @@ local waypointsByPlayer = {}
 ---@type table<number, ServerWaypointEntry>
 local waypointsById = {}
 
+---@type table<string, table<number, true>>
+local waypointsByResource = {}
+
+---@param id number
+---@param resource? string
+---@return string?
+local function trackResource(id, resource)
+    if type(resource) ~= 'string' or resource == '' then return end
+
+    local owned = waypointsByResource[resource]
+    if not owned then
+        owned = {}
+        waypointsByResource[resource] = owned
+    end
+
+    owned[id] = true
+    return resource
+end
+
+---@param id number
+---@param resource? string
+local function untrackResource(id, resource)
+    if not resource then return end
+
+    local owned = waypointsByResource[resource]
+    if not owned then return end
+
+    owned[id] = nil
+    if not next(owned) then
+        waypointsByResource[resource] = nil
+    end
+end
+
+---@param id number
+local function forgetWaypoint(id)
+    local waypoint = waypointsById[id]
+    if not waypoint then return end
+
+    untrackResource(id, waypoint.resource)
+    waypointsById[id] = nil
+end
+
 ---@param target TargetType
 ---@param eventName string
 ---@param ... any
@@ -40,15 +82,18 @@ end
 
 ---@param target TargetType
 ---@param data WaypointData Waypoint data (coords, type, color, label, icon, size, etc.)
+---@param resource? string Resource that called the create export
 ---@return number serverId The server-side waypoint ID
-function WaypointManager.create(target, data)
+function WaypointManager.create(target, data, resource)
     waypointId = waypointId + 1
     local id = waypointId
+    resource = trackResource(id, resource)
 
     waypointsById[id] = {
         target = target,
         data = data,
         clientIds = {},
+        resource = resource,
     }
 
     local targets = resolveTargets(target)
@@ -93,7 +138,7 @@ function WaypointManager.remove(id)
         end
     end
 
-    waypointsById[id] = nil
+    forgetWaypoint(id)
 end
 
 ---@param playerId? number Optional player server ID
@@ -106,7 +151,7 @@ function WaypointManager.removeAll(playerId)
                 if waypoint then
                     local targets = resolveTargets(waypoint.target)
                     if #targets == 1 then
-                        waypointsById[id] = nil
+                        forgetWaypoint(id)
                     end
                 end
             end
@@ -119,6 +164,7 @@ function WaypointManager.removeAll(playerId)
         end
         waypointsById = {}
         waypointsByPlayer = {}
+        waypointsByResource = {}
     end
 end
 
@@ -132,12 +178,29 @@ function WaypointManager.removeForPlayer(playerId)
         if waypoint then
             local targets = resolveTargets(waypoint.target)
             if #targets == 1 then
-                waypointsById[id] = nil
+                forgetWaypoint(id)
             end
         end
     end
 
     waypointsByPlayer[playerId] = nil
+end
+
+---@param resource string
+function WaypointManager.removeByResource(resource)
+    local owned = waypointsByResource[resource]
+    if not owned then return end
+
+    local ids = {}
+    local count = 0
+    for id in pairs(owned) do
+        count = count + 1
+        ids[count] = id
+    end
+
+    for i = 1, count do
+        WaypointManager.remove(ids[i])
+    end
 end
 
 ---@param id number The server-side waypoint ID

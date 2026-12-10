@@ -10,6 +10,48 @@ local timersByPlayer = {}
 ---@type table<number, table>
 local timersById = {}
 
+---@type table<string, table<number, true>>
+local timersByResource = {}
+
+---@param id number
+---@param resource? string
+---@return string?
+local function trackResource(id, resource)
+    if type(resource) ~= 'string' or resource == '' then return end
+
+    local owned = timersByResource[resource]
+    if not owned then
+        owned = {}
+        timersByResource[resource] = owned
+    end
+
+    owned[id] = true
+    return resource
+end
+
+---@param id number
+---@param resource? string
+local function untrackResource(id, resource)
+    if not resource then return end
+
+    local owned = timersByResource[resource]
+    if not owned then return end
+
+    owned[id] = nil
+    if not next(owned) then
+        timersByResource[resource] = nil
+    end
+end
+
+---@param id number
+local function forgetTimer(id)
+    local timer = timersById[id]
+    if not timer then return end
+
+    untrackResource(id, timer.resource)
+    timersById[id] = nil
+end
+
 ---@param target TargetType
 ---@param eventName string
 ---@param ... any
@@ -53,8 +95,9 @@ end
 
 ---@param target TargetType
 ---@param data table
+---@param resource? string Resource that called the createTimer export
 ---@return number serverId
-function TimerManager.create(target, data)
+function TimerManager.create(target, data, resource)
     assert(type(data) == 'table', 'timer data must be a table')
     assert(data.coords, 'timer coords are required')
 
@@ -63,10 +106,12 @@ function TimerManager.create(target, data)
 
     timerId = timerId + 1
     local id = timerId
+    resource = trackResource(id, resource)
 
     timersById[id] = {
         target = target,
         data = data,
+        resource = resource,
     }
 
     track(id, target)
@@ -103,7 +148,7 @@ function TimerManager.remove(id)
         end
     end
 
-    timersById[id] = nil
+    forgetTimer(id)
 end
 
 function TimerManager.removeAll(playerId)
@@ -125,7 +170,7 @@ function TimerManager.removeAll(playerId)
         for i = 1, #drop do
             local id = drop[i]
             mine[id] = nil
-            timersById[id] = nil
+            forgetTimer(id)
             TriggerClientEvent('sleepless_waypoints:removeTimer', playerId, id)
         end
 
@@ -138,6 +183,7 @@ function TimerManager.removeAll(playerId)
 
     timersById = {}
     timersByPlayer = {}
+    timersByResource = {}
 end
 
 function TimerManager.removeForPlayer(playerId)
@@ -149,12 +195,29 @@ function TimerManager.removeForPlayer(playerId)
         if timer then
             local targets = resolveTargets(timer.target)
             if #targets == 1 then
-                timersById[id] = nil
+                forgetTimer(id)
             end
         end
     end
 
     timersByPlayer[playerId] = nil
+end
+
+---@param resource string
+function TimerManager.removeByResource(resource)
+    local owned = timersByResource[resource]
+    if not owned then return end
+
+    local ids = {}
+    local count = 0
+    for id in pairs(owned) do
+        count = count + 1
+        ids[count] = id
+    end
+
+    for i = 1, count do
+        TimerManager.remove(ids[i])
+    end
 end
 
 function TimerManager.get(id)

@@ -11,6 +11,39 @@ local idToIndex = {} -- maps waypoint id -> array index
 local waypointArray = {}
 local waypointId = 0
 
+---@type table<string, table<number, true>>
+local waypointsByResource = {}
+
+---@param id number
+---@param resource? string
+---@return string?
+local function trackResource(id, resource)
+    if type(resource) ~= 'string' or resource == '' then return end
+
+    local owned = waypointsByResource[resource]
+    if not owned then
+        owned = {}
+        waypointsByResource[resource] = owned
+    end
+
+    owned[id] = true
+    return resource
+end
+
+---@param id number
+---@param resource? string
+local function untrackResource(id, resource)
+    if not resource then return end
+
+    local owned = waypointsByResource[resource]
+    if not owned then return end
+
+    owned[id] = nil
+    if not next(owned) then
+        waypointsByResource[resource] = nil
+    end
+end
+
 local waypointPool = DuiPool.create({
     name = 'waypoint',
     url = ('nui://%s/web/index.html'):format(cache.resource),
@@ -44,9 +77,12 @@ local function configureDui(dui, data)
     end
 end
 
-function WaypointManager.create(data)
+---@param data table
+---@param resource? string Resource that called the create export
+function WaypointManager.create(data, resource)
     waypointId = waypointId + 1
     local id = waypointId
+    resource = trackResource(id, resource)
 
     local waypointType = data.type or 'small'
 
@@ -84,6 +120,7 @@ function WaypointManager.create(data)
         duiId = nil,
         active = true,
         isRendering = false,
+        resource = resource,
     }
 
     local index = #waypointArray + 1
@@ -229,6 +266,7 @@ function WaypointManager.remove(id)
     local waypoint = waypointsById[id]
     if not waypoint then return end
     waypoint.active = false
+    untrackResource(id, waypoint.resource)
 
     lib.print.debug(('[WAYPOINT #%d] Removing (wasRendering: %s)'):format(id, tostring(waypoint.isRendering)))
 
@@ -258,6 +296,23 @@ function WaypointManager.removeAll()
         if waypoint then
             WaypointManager.remove(waypoint.id)
         end
+    end
+end
+
+---@param resource string
+function WaypointManager.removeByResource(resource)
+    local owned = waypointsByResource[resource]
+    if not owned then return end
+
+    local ids = {}
+    local count = 0
+    for id in pairs(owned) do
+        count = count + 1
+        ids[count] = id
+    end
+
+    for i = 1, count do
+        WaypointManager.remove(ids[i])
     end
 end
 

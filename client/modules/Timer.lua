@@ -12,6 +12,39 @@ local idToIndex = {}
 local timerArray = {}
 local timerId = 0
 
+---@type table<string, table<number, true>>
+local timersByResource = {}
+
+---@param id number
+---@param resource? string
+---@return string?
+local function trackResource(id, resource)
+    if type(resource) ~= 'string' or resource == '' then return end
+
+    local owned = timersByResource[resource]
+    if not owned then
+        owned = {}
+        timersByResource[resource] = owned
+    end
+
+    owned[id] = true
+    return resource
+end
+
+---@param id number
+---@param resource? string
+local function untrackResource(id, resource)
+    if not resource then return end
+
+    local owned = timersByResource[resource]
+    if not owned then return end
+
+    owned[id] = nil
+    if not next(owned) then
+        timersByResource[resource] = nil
+    end
+end
+
 -- Pixel boxes match the #timer rules in web/timer.css. The quad UVs crop to the same box.
 local FRAME = {
     pill = { x = 8, y = 170, w = 496, h = 172 },
@@ -132,8 +165,9 @@ local function worldSize(timer, camDist)
 end
 
 ---@param data table
+---@param resource? string Resource that called the createTimer export
 ---@return number id
-function TimerManager.create(data)
+function TimerManager.create(data, resource)
     assert(type(data) == 'table', 'timer data must be a table')
     assert(data.coords, 'timer coords are required')
 
@@ -165,6 +199,7 @@ function TimerManager.create(data)
 
     timerId = timerId + 1
     local id = timerId
+    resource = trackResource(id, resource)
 
     local timer = {
         id = id,
@@ -199,6 +234,7 @@ function TimerManager.create(data)
         isRendering = false,
         ended = false,
         onEnd = type(data.onEnd) == 'function' and data.onEnd or nil,
+        resource = resource,
     }
 
     local index = #timerArray + 1
@@ -349,6 +385,7 @@ function TimerManager.remove(id)
     if not timer then return end
 
     timer.active = false
+    untrackResource(id, timer.resource)
 
     if timer.isRendering and timer.duiId then
         timerPool.release(timer.duiId)
@@ -374,6 +411,23 @@ function TimerManager.removeAll()
         if timer then
             TimerManager.remove(timer.id)
         end
+    end
+end
+
+---@param resource string
+function TimerManager.removeByResource(resource)
+    local owned = timersByResource[resource]
+    if not owned then return end
+
+    local ids = {}
+    local count = 0
+    for id in pairs(owned) do
+        count = count + 1
+        ids[count] = id
+    end
+
+    for i = 1, count do
+        TimerManager.remove(ids[i])
     end
 end
 

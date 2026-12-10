@@ -1,8 +1,6 @@
 local config = {}
 
--------------------------------------------------
 -- Map Waypoint Sync
--------------------------------------------------
 -- When enabled, a waypoint marker will be created at the player's map waypoint
 config.syncToWayPoint = true
 
@@ -15,9 +13,7 @@ config.mapWaypoint = {
     drawDistance = 1000.0,
 }
 
--------------------------------------------------
 -- Default Waypoint Settings
--------------------------------------------------
 -- These values are used when not specified in waypoint creation
 config.defaults = {
     -- Rendering
@@ -36,17 +32,13 @@ config.defaults = {
     displayDistance = true, -- Show distance on marker by default
 }
 
--------------------------------------------------
 -- DUI Settings
--------------------------------------------------
 config.dui = {
     width = 512,   -- DUI texture width in pixels
     height = 1024, -- DUI texture height in pixels
 }
 
--------------------------------------------------
 -- Timer Settings
--------------------------------------------------
 -- World-space timers (createTimer). Separate from waypoint markers.
 config.timer = {
     drawDistance = 12.0,     -- Metres before the timer hides
@@ -64,9 +56,7 @@ config.timerDui = {
     height = 512,
 }
 
--------------------------------------------------
 -- Rendering Settings
--------------------------------------------------
 config.rendering = {
     -- Main loop update interval (ms) - how often to check which waypoints should render
     updateInterval = 100,
@@ -92,9 +82,7 @@ config.rendering = {
     timerPerspectiveDivisor = 14.0,
 }
 
--------------------------------------------------
 -- Server Settings
--------------------------------------------------
 config.server = {
     -- Cleanup interval for checking disconnected players (ms)
     cleanupInterval = 60000,

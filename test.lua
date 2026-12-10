@@ -1,11 +1,8 @@
 if lib.context == "client" then
-    -------------------------------------------------
     -- Client Test Commands
-    -------------------------------------------------
     ---
     local Waypoint = require 'client.modules.Waypoint'
     local Timer = require 'client.modules.Timer'
-
 
     -- Test small marker
     RegisterCommand('testsmall', function()
@@ -181,9 +178,7 @@ if lib.context == "client" then
         print('All waypoints cleared')
     end, false)
 else
-    -------------------------------------------------
     -- Server Test Commands
-    -------------------------------------------------
 
     local Waypoint = require 'server.modules.Waypoint'
 
